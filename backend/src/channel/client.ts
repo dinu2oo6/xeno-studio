@@ -19,3 +19,15 @@ export async function sendBatch(messages: ChannelMessage[], campaignId: string):
     throw new Error(`Channel service error ${res.status}: ${text}`);
   }
 }
+
+async function control(path: 'pause' | 'resume', campaignId: string): Promise<void> {
+  const res = await fetch(`${CHANNEL_URL}/control/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ campaignId }),
+  });
+  if (!res.ok) throw new Error(`Channel ${path} error ${res.status}: ${await res.text()}`);
+}
+
+export const pauseDelivery = (campaignId: string) => control('pause', campaignId);
+export const resumeDelivery = (campaignId: string) => control('resume', campaignId);

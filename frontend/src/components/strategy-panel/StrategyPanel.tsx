@@ -12,7 +12,8 @@ interface Message {
 const TOOL_LABELS: Record<string, string> = {
   create_segment:       '✦ Created segment',
   preview_segment:      '↳ Previewing audience',
-  launch_campaign:      '⚡ Launching campaign',
+  propose_campaign:     '⚡ Drafted campaign for review',
+  pause_campaign:       '⏸ Paused campaign',
   get_campaign_stats:   '↳ Reading campaign stats',
   list_segments:        '↳ Fetching segments',
   list_campaigns:       '↳ Fetching campaigns',

@@ -49,6 +49,8 @@ export const api = {
     get: (id: string) => fetchJson<Campaign>(`/api/campaigns/${id}`),
     create: (body: object) => fetchJson<{ campaignId: string; customerCount: number }>('/api/campaigns', { method: 'POST', body: JSON.stringify(body) }),
     communications: (id: string) => fetchJson<Communication[]>(`/api/campaigns/${id}/communications`),
+    pause: (id: string, reason?: string) => fetchJson<{ status: string }>(`/api/campaigns/${id}/pause`, { method: 'POST', body: JSON.stringify({ reason }) }),
+    resume: (id: string) => fetchJson<{ status: string }>(`/api/campaigns/${id}/resume`, { method: 'POST' }),
   },
   proposals: {
     approve: (id: string, messageTemplate?: string) =>
@@ -120,7 +122,13 @@ export interface Order {
 export interface Campaign {
   id: string; name: string; segmentId: string; channel: string;
   messageTemplate: string; status: string; customerCount: number;
-  stats: { sent: number; delivered: number; opened: number; read: number; clicked: number; failed: number };
+  stats: {
+    sent: number; delivered: number; opened: number; read: number; clicked: number; failed: number;
+    converted?: number; revenue?: number;
+  };
+  pausedBy?: string;
+  pauseReason?: string;
+  debrief?: string;
   createdAt: unknown;
 }
 

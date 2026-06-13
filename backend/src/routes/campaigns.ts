@@ -1,8 +1,11 @@
 import { Router, Request, Response } from 'express';
 import { getDb } from '../db/firebase-admin';
 import { launchCampaign } from '../services/launch';
+import { pauseCampaignById, resumeCampaignById } from '../services/campaignControl';
 
 const router = Router();
+
+type AuthedRequest = Request & { user?: { uid: string; email?: string } };
 
 router.get('/', async (_req: Request, res: Response) => {
   const db = getDb();
@@ -27,6 +30,25 @@ router.post('/', async (req: Request, res: Response) => {
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : 'launch failed' });
+  }
+});
+
+router.post('/:id/pause', async (req: AuthedRequest, res: Response) => {
+  try {
+    const reason = (req.body?.reason as string) ?? 'Paused manually by the marketer';
+    const result = await pauseCampaignById(req.params.id, req.user?.email ?? 'marketer', reason);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'pause failed' });
+  }
+});
+
+router.post('/:id/resume', async (req: AuthedRequest, res: Response) => {
+  try {
+    const result = await resumeCampaignById(req.params.id, req.user?.email ?? 'marketer');
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'resume failed' });
   }
 });
 

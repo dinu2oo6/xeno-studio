@@ -113,6 +113,21 @@ export const tools: Tool[] = [
   {
     type: 'function',
     function: {
+      name: 'pause_campaign',
+      description: 'Pause a live campaign immediately. Safe and reversible — in-flight messages finish, the rest are held until resumed. Use when the user asks to stop a send or when stats look alarming.',
+      parameters: {
+        type: 'object',
+        properties: {
+          campaignId: { type: 'string', description: 'Campaign ID to pause' },
+          reason: { type: 'string', description: 'Why you are pausing it' },
+        },
+        required: ['campaignId'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'suggest_opportunities',
       description: 'Analyse the customer base and suggest 2-3 high-impact campaign opportunities.',
       parameters: { type: 'object', properties: {} },

@@ -1,6 +1,7 @@
 import { getDb } from '../db/firebase-admin';
 import { createSegment, queryCustomers } from '../db/segments';
 import { createProposal } from '../services/proposals';
+import { pauseCampaignById } from '../services/campaignControl';
 import { logActivity } from '../services/activity';
 
 export async function executeTool(name: string, args: Record<string, unknown>): Promise<unknown> {
@@ -34,6 +35,11 @@ export async function executeTool(name: string, args: Record<string, unknown>): 
         objective?: string; variantB?: string;
       };
       return createProposal({ name, segmentId, channel, messageTemplate, objective, variantB });
+    }
+
+    case 'pause_campaign': {
+      const { campaignId, reason } = args as { campaignId: string; reason?: string };
+      return pauseCampaignById(campaignId, 'agent', reason ?? 'Paused by the Copilot');
     }
 
     case 'get_campaign_stats': {

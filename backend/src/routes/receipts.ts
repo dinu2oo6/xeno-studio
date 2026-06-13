@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { getDb, FieldValue } from '../db/firebase-admin';
-import { v4 as uuidv4 } from 'uuid';
+import { maybeTripWatchdog } from '../services/campaignControl';
 
 const router = Router();
 
@@ -63,12 +63,19 @@ router.post('/', async (req: Request, res: Response) => {
           [`stats.${statField}`]: FieldValue.increment(1),
         });
 
-        // Mark campaign complete if all sent/delivered/failed
+        // Anomaly watchdog: a failed delivery may indicate a vendor outage. Check the
+        // running failure rate and auto-pause if it crosses the threshold (race-safe).
+        if (eventType === 'failed') {
+          await maybeTripWatchdog(campaignId);
+        }
+
+        // Mark campaign complete if all sent/delivered/failed — but never override a pause.
         if (['delivered', 'failed', 'sent'].includes(eventType)) {
           const campaignDoc = await db.collection('campaigns').doc(campaignId).get();
           const stats = campaignDoc.data()?.stats;
+          const status = campaignDoc.data()?.status;
           const total = campaignDoc.data()?.customerCount ?? 0;
-          if (stats && (stats.delivered + stats.failed) >= total && total > 0) {
+          if (status === 'sending' && stats && (stats.delivered + stats.failed) >= total && total > 0) {
             await db.collection('campaigns').doc(campaignId).update({ status: 'complete' });
           }
         }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Zap } from 'lucide-react';
+import { ArrowLeft, Zap, ShieldAlert, Play } from 'lucide-react';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { useLiveCampaign } from '@/hooks/useLiveCampaign';
 import { api, streamChat, type Communication } from '@/lib/api';
@@ -25,8 +25,17 @@ export function CampaignStory({ campaignId, onBack }: { campaignId: string; onBa
     api.campaigns.communications(campaignId).then(setComms).catch(() => {});
   }, [showLog, campaignId, comms.length]);
 
+  const [resuming, setResuming] = useState(false);
   const stats = campaign?.stats;
   const openRate = stats?.delivered ? Math.round((stats.opened / stats.delivered) * 100) : 0;
+  const isPaused = campaign?.status === 'paused';
+  const byWatchdog = campaign?.pausedBy === 'watchdog';
+
+  const resume = async () => {
+    setResuming(true);
+    try { await api.campaigns.resume(campaignId); } catch { /* live state updates via snapshot */ }
+    finally { setResuming(false); }
+  };
 
   useEffect(() => {
     if (!campaign || campaign.status !== 'complete' || aiDebrief) return;
@@ -87,6 +96,32 @@ export function CampaignStory({ campaignId, onBack }: { campaignId: string; onBa
         </h1>
         <div className="h-px w-16 mb-8" style={{ background: 'linear-gradient(90deg, #6C63FF, #00D4FF)' }} />
       </motion.div>
+
+      {/* Paused banner — surfaces watchdog auto-pauses prominently with a resume action */}
+      {isPaused && (
+        <motion.div
+          initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-4 rounded-2xl px-6 py-4 mb-8"
+          style={{ background: 'rgba(255,77,106,0.08)', border: '1px solid rgba(255,77,106,0.35)' }}
+        >
+          <ShieldAlert size={22} style={{ color: '#FF4D6A', flexShrink: 0 }} />
+          <div className="flex-1">
+            <p className="text-sm font-semibold" style={{ color: '#FF4D6A' }}>
+              {byWatchdog ? 'Auto-paused by the watchdog' : 'Campaign paused'}
+            </p>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>
+              {campaign?.pauseReason ?? 'Delivery is held — in-flight messages finished, the rest are waiting.'}
+            </p>
+          </div>
+          <button
+            onClick={resume} disabled={resuming}
+            className="flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-lg transition-all"
+            style={{ background: 'linear-gradient(135deg, #6C63FF, #00D4FF)', color: '#fff', border: 'none', cursor: resuming ? 'wait' : 'pointer' }}
+          >
+            <Play size={12} /> {resuming ? 'Resuming…' : 'Resume'}
+          </button>
+        </motion.div>
+      )}
 
       {/* Hero stat */}
       <motion.div

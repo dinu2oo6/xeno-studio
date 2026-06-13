@@ -12,6 +12,20 @@ function rand(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
+// Chaos injection: temporarily override the baseline 5% failure rate to simulate a
+// vendor outage. Used to demonstrate the anomaly watchdog auto-pausing a bad send.
+let failRateOverride: { rate: number; until: number } | null = null;
+
+export function setFailRateOverride(rate: number, durationMs: number) {
+  failRateOverride = { rate, until: Date.now() + durationMs };
+}
+
+function currentFailRate(): number {
+  if (failRateOverride && Date.now() < failRateOverride.until) return failRateOverride.rate;
+  failRateOverride = null;
+  return 0.05; // baseline 5%
+}
+
 export function simulateEvents(commId: string, externalId: string): SimulatedEvent[] {
   const events: SimulatedEvent[] = [];
 
@@ -20,7 +34,7 @@ export function simulateEvents(commId: string, externalId: string): SimulatedEve
 
   const roll = Math.random();
 
-  if (roll < 0.05) {
+  if (roll < currentFailRate()) {
     // 5% fail
     events.push({ commId, externalId, eventType: 'failed', delayMs: rand(1000, 4000) });
     return events;
