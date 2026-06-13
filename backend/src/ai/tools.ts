@@ -74,7 +74,7 @@ export const tools: Tool[] = [
           channel: { type: 'string', enum: ['WhatsApp', 'SMS', 'Email', 'RCS'], description: 'Messaging channel' },
           messageTemplate: { type: 'string', description: 'Message text with {{name}} and {{city}} tokens for personalisation' },
           objective: { type: 'string', description: 'One-line goal of this campaign (e.g. "win back lapsed VIPs")' },
-          variantB: { type: 'string', description: 'Optional second message variant — if provided, the campaign runs a 10/10/80 A/B test and auto-rolls out the winner' },
+          variantB: { type: 'string', description: 'Optional second message variant — if provided, the campaign runs a 50/50 A/B test and reports which message won on click-through' },
         },
         required: ['name', 'segmentId', 'channel', 'messageTemplate'],
       },

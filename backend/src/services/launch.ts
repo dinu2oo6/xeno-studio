@@ -11,14 +11,20 @@ export interface LaunchParams {
   segmentId: string;
   channel: string;
   messageTemplate: string;
-  /** Optional second message variant; when present the campaign runs a 10/10/80 A/B test. */
+  /** Optional second message variant; when present the campaign runs a 50/50 A/B test. */
   variantB?: string;
 }
 
-export async function launchCampaign({ name, segmentId, channel, messageTemplate }: LaunchParams) {
+const VARIANT_ZEROS = { delivered: 0, opened: 0, clicked: 0, failed: 0 };
+
+export async function launchCampaign({ name, segmentId, channel, messageTemplate, variantB }: LaunchParams) {
   const db = getDb();
   const customers = await getSegmentCustomers(segmentId);
   if (customers.length === 0) throw new Error('Segment has no customers');
+
+  // Only run an A/B test when a real second variant is supplied AND the audience is big
+  // enough for the split to mean anything. Otherwise this is a plain single-message send.
+  const abTest = Boolean(variantB && variantB.trim() && customers.length >= 20);
 
   const campaignId = uuidv4();
 
@@ -32,15 +38,20 @@ export async function launchCampaign({ name, segmentId, channel, messageTemplate
     stats: { sent: 0, delivered: 0, opened: 0, read: 0, clicked: 0, failed: 0 },
     customerCount: customers.length,
     createdAt: FieldValue.serverTimestamp(),
+    ...(abTest ? { abTest: true, variantB, variantStats: { A: { ...VARIANT_ZEROS }, B: { ...VARIANT_ZEROS } } } : {}),
   });
 
-  const channelMessages = customers.map(customerDoc => {
+  const fill = (tpl: string, customer: FirebaseFirestore.DocumentData) =>
+    // Accept both {{name}} and {name} — the model writes either form
+    tpl.replace(/\{\{?name\}?\}/gi, customer.name.split(' ')[0])
+       .replace(/\{\{?city\}?\}/gi, customer.city);
+
+  const channelMessages = customers.map((customerDoc, i) => {
     const customer = customerDoc.data();
     const commId = uuidv4();
-    // Accept both {{name}} and {name} — the model writes either form
-    const personalised = messageTemplate
-      .replace(/\{\{?name\}?\}/gi, customer.name.split(' ')[0])
-      .replace(/\{\{?city\}?\}/gi, customer.city);
+    // Even/odd split keeps an exact 50/50 A/B allocation, deterministic and balanced.
+    const variant: 'A' | 'B' = abTest && i % 2 === 1 ? 'B' : 'A';
+    const message = fill(variant === 'B' ? variantB! : messageTemplate, customer);
 
     return {
       commId,
@@ -48,8 +59,9 @@ export async function launchCampaign({ name, segmentId, channel, messageTemplate
       customerName: customer.name as string,
       recipientPhone: customer.phone as string,
       recipientName: customer.name as string,
-      message: personalised,
+      message,
       channel,
+      variant: abTest ? variant : null,
     };
   });
 
@@ -66,6 +78,7 @@ export async function launchCampaign({ name, segmentId, channel, messageTemplate
         message: msg.message,
         status: 'queued',
         externalId: null,
+        variant: msg.variant,
         createdAt: FieldValue.serverTimestamp(),
       });
     }

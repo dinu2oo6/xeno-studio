@@ -129,6 +129,9 @@ export interface Campaign {
   pausedBy?: string;
   pauseReason?: string;
   debrief?: string;
+  abTest?: boolean;
+  variantB?: string;
+  variantStats?: Record<'A' | 'B', { delivered: number; opened: number; clicked: number; failed: number }>;
   createdAt: unknown;
 }
 

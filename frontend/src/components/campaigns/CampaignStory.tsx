@@ -210,6 +210,41 @@ export function CampaignStory({ campaignId, onBack }: { campaignId: string; onBa
         ))}
       </div>
 
+      {/* A/B test comparison — which message variant won on click-through */}
+      {campaign.abTest && campaign.variantStats && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+          className="rounded-2xl p-7 mb-8"
+          style={{ background: 'rgba(0,212,255,0.05)', border: '1px solid rgba(0,212,255,0.25)' }}
+        >
+          <p className="font-mono text-xs tracking-widest mb-4" style={{ color: '#00D4FF', fontFamily: 'JetBrains Mono' }}>
+            A/B TEST — CLICK-THROUGH BY VARIANT
+          </p>
+          <div className="grid grid-cols-2 gap-4">
+            {(['A', 'B'] as const).map(v => {
+              const vs = campaign.variantStats![v];
+              const ctr = vs.opened ? Math.round((vs.clicked / vs.opened) * 100) : 0;
+              const other = campaign.variantStats![v === 'A' ? 'B' : 'A'];
+              const otherCtr = other.opened ? (other.clicked / other.opened) : 0;
+              const won = (vs.opened ? vs.clicked / vs.opened : 0) >= otherCtr;
+              return (
+                <div key={v} className="rounded-xl p-4" style={{ background: 'var(--surface)', border: `1px solid ${won ? 'rgba(0,229,160,0.4)' : 'var(--border)'}` }}>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>Variant {v}</span>
+                    {won && <span className="text-[10px] font-mono px-2 py-0.5 rounded-full" style={{ background: 'rgba(0,229,160,0.15)', color: '#00E5A0' }}>WINNER</span>}
+                  </div>
+                  <p className="font-mono text-2xl font-bold" style={{ color: won ? '#00E5A0' : 'var(--muted)' }}>{ctr}%</p>
+                  <p className="text-xs mt-1" style={{ color: 'var(--muted)' }}>{vs.clicked}/{vs.opened} opens clicked</p>
+                  <p className="text-xs mt-2 leading-relaxed" style={{ color: 'rgba(232,236,255,0.5)' }}>
+                    {v === 'B' ? campaign.variantB : campaign.messageTemplate}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </motion.div>
+      )}
+
       {/* AI Debrief */}
       {aiDebrief && (
         <motion.div

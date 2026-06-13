@@ -31,12 +31,24 @@ export async function generateDebrief(campaignId: string) {
   const clickRate = s.opened ? (s.clicked / s.opened) : 0;
   const segmentName = data.segmentName ?? 'this audience';
 
-  const facts = [
+  const factParts = [
     `Campaign "${data.name}" on ${data.channel} to ${data.customerCount} customers.`,
     `Delivered ${s.delivered ?? 0}, opened ${s.opened ?? 0} (${Math.round(openRate * 100)}%, baseline ${Math.round(BASELINE.openOfDelivered * 100)}%),`,
     `clicked ${s.clicked ?? 0} (${Math.round(clickRate * 100)}% of opens, baseline ${Math.round(BASELINE.clickOfOpened * 100)}%),`,
     `failed ${s.failed ?? 0}, conversions ${s.converted ?? 0}, revenue ₹${(s.revenue ?? 0).toLocaleString('en-IN')}.`,
-  ].join(' ');
+  ];
+
+  // If this was an A/B test, fold the variant comparison into the analysis.
+  if (data.abTest && data.variantStats) {
+    const ctr = (v: { opened?: number; clicked?: number }) => (v.opened ? (v.clicked ?? 0) / v.opened : 0);
+    const a = ctr(data.variantStats.A ?? {});
+    const b = ctr(data.variantStats.B ?? {});
+    const winner = a === b ? 'tie' : a > b ? 'A' : 'B';
+    factParts.push(
+      `A/B test: variant A CTR ${Math.round(a * 100)}%, variant B CTR ${Math.round(b * 100)}% (winner: ${winner}).`,
+    );
+  }
+  const facts = factParts.join(' ');
 
   try {
     const completion = await groq.chat.completions.create({

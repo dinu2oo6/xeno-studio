@@ -58,11 +58,17 @@ router.post('/', async (req: Request, res: Response) => {
     const commDoc = await commRef.get();
     if (commDoc.exists) {
       const campaignId = commDoc.data()!.campaignId;
+      const variant = commDoc.data()!.variant as 'A' | 'B' | null;
       const statField = STAT_MAP[eventType];
       if (statField && campaignId) {
-        await db.collection('campaigns').doc(campaignId).update({
+        const update: Record<string, FirebaseFirestore.FieldValue> = {
           [`stats.${statField}`]: FieldValue.increment(1),
-        });
+        };
+        // Per-variant tally for A/B campaigns (delivered/opened/clicked/failed only).
+        if (variant && ['delivered', 'opened', 'clicked', 'failed'].includes(eventType)) {
+          update[`variantStats.${variant}.${eventType}`] = FieldValue.increment(1);
+        }
+        await db.collection('campaigns').doc(campaignId).update(update);
 
         // Anomaly watchdog: a failed delivery may indicate a vendor outage. Check the
         // running failure rate and auto-pause if it crosses the threshold (race-safe).
