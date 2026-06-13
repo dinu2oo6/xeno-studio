@@ -11,10 +11,11 @@ import { CampaignStory } from '@/components/campaigns/CampaignStory';
 import { AudienceGallery } from '@/components/audiences/AudienceGallery';
 import { CustomersView } from '@/components/customers/CustomersView';
 import { AnalyticsView } from '@/components/analytics/AnalyticsView';
+import { ActivityFeed } from '@/components/activity/ActivityFeed';
 import { StrategyPanel } from '@/components/strategy-panel/StrategyPanel';
 import { AnimatePresence, motion } from 'framer-motion';
 
-type Page = 'brief' | 'campaigns' | 'audiences' | 'customers' | 'analytics';
+type Page = 'brief' | 'campaigns' | 'audiences' | 'customers' | 'analytics' | 'activity';
 
 export default function App() {
   const [loaded, setLoaded] = useState(false);
@@ -87,6 +88,13 @@ export default function App() {
                 <motion.div key="analytics" className="flex-1 flex flex-col overflow-hidden"
                   initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
                   <AnalyticsView />
+                </motion.div>
+              )}
+
+              {page === 'activity' && (
+                <motion.div key="activity" className="flex-1 flex flex-col overflow-hidden"
+                  initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+                  <ActivityFeed />
                 </motion.div>
               )}
             </AnimatePresence>

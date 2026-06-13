@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Sun, LayoutGrid, Users, BarChart2, Sparkles, LogOut, Database } from 'lucide-react';
+import { Sun, LayoutGrid, Users, BarChart2, Sparkles, LogOut, Database, Activity } from 'lucide-react';
 import { useAuth, signOut } from '@/lib/auth';
 
 const NAV_ITEMS = [
@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { id: 'audiences', icon: Users,      label: 'Audiences'     },
   { id: 'customers', icon: Database,   label: 'Customers'     },
   { id: 'analytics', icon: BarChart2,  label: 'Analytics'     },
+  { id: 'activity',  icon: Activity,   label: 'Activity'      },
 ];
 
 interface Props {

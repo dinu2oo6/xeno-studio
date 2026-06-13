@@ -52,6 +52,33 @@ export function useLiveCampaigns() {
   return { campaigns, loading };
 }
 
+export interface ActivityEntry {
+  id: string;
+  actor: string;
+  action: string;
+  detail: string;
+  campaignId: string | null;
+  segmentId: string | null;
+  proposalId: string | null;
+  createdAt: { seconds: number } | null;
+}
+
+// Live audit timeline: every state-changing action (agent, watchdog, or human)
+// streams in here as it happens.
+export function useLiveActivity(max = 50) {
+  const [entries, setEntries] = useState<ActivityEntry[]>([]);
+
+  useEffect(() => {
+    const q = query(collection(db, 'agent_activity'), orderBy('createdAt', 'desc'), limit(max));
+    const unsub = onSnapshot(q, snap => {
+      setEntries(snap.docs.map(d => ({ id: d.id, ...d.data() } as ActivityEntry)));
+    });
+    return unsub;
+  }, [max]);
+
+  return entries;
+}
+
 export function useLiveTickerEvents() {
   const [events, setEvents] = useState<{ commId: string; customerName: string; eventType: string }[]>([]);
 
