@@ -152,6 +152,32 @@ export function CampaignStory({ campaignId, onBack }: { campaignId: string; onBa
         </p>
       </motion.div>
 
+      {/* Revenue attribution — appears once an order is credited back to this campaign */}
+      {(stats?.converted ?? 0) > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-6 rounded-2xl px-7 py-5 mb-8"
+          style={{ background: 'rgba(0,229,160,0.07)', border: '1px solid rgba(0,229,160,0.3)' }}
+        >
+          <div>
+            <p className="font-mono font-bold text-3xl" style={{ color: '#00E5A0', fontFamily: 'JetBrains Mono' }}>
+              ₹{Number(stats?.revenue ?? 0).toLocaleString('en-IN')}
+            </p>
+            <p className="font-mono text-xs mt-1" style={{ color: 'var(--muted)' }}>REVENUE ATTRIBUTED</p>
+          </div>
+          <div className="h-10 w-px" style={{ background: 'rgba(0,229,160,0.25)' }} />
+          <div>
+            <p className="font-mono font-bold text-3xl" style={{ color: '#00E5A0', fontFamily: 'JetBrains Mono' }}>
+              <AnimatedNumber end={stats?.converted ?? 0} duration={1} />
+            </p>
+            <p className="font-mono text-xs mt-1" style={{ color: 'var(--muted)' }}>ORDERS DRIVEN</p>
+          </div>
+          <p className="text-sm ml-auto max-w-xs" style={{ color: 'var(--muted)' }}>
+            Orders placed by recipients who engaged with this campaign, credited automatically.
+          </p>
+        </motion.div>
+      )}
+
       {/* Stats grid */}
       <div className="grid grid-cols-4 gap-4 mb-8">
         {[

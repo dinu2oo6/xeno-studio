@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { getDb, FieldValue, Timestamp } from '../db/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
+import { attributeOrder } from '../services/attribution';
 
 const router = Router();
 
@@ -144,7 +145,16 @@ router.post('/orders', async (req: Request, res: Response) => {
     throw err;
   }
 
-  res.status(201).json({ ingested: 1, orderId });
+  // Close the loop: credit this order to the campaign that drove it, if any.
+  // Best-effort — attribution must never fail the order ingest itself.
+  let attribution: { campaignId: string; amount: number } | null = null;
+  try {
+    attribution = await attributeOrder(customerId, amount, orderId);
+  } catch (err) {
+    console.error('[attribution]', err instanceof Error ? err.message : err);
+  }
+
+  res.status(201).json({ ingested: 1, orderId, attributedTo: attribution?.campaignId ?? null });
 });
 
 export default router;

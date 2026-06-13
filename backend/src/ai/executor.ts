@@ -58,6 +58,8 @@ export async function executeTool(name: string, args: Record<string, unknown>): 
         openRate: `${openRate}%`,
         clickRate: `${clickRate}%`,
         deliveryRate: stats.sent > 0 ? `${((stats.delivered / stats.sent) * 100).toFixed(1)}%` : '0%',
+        conversions: stats.converted ?? 0,
+        revenue: stats.revenue ? `₹${Number(stats.revenue).toLocaleString('en-IN')}` : '₹0',
       };
     }
 
