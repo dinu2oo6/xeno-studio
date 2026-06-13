@@ -64,13 +64,31 @@ function matchesCondition(data: FirebaseFirestore.DocumentData, cond: RuleCondit
   }
 }
 
-export async function queryCustomers(filters: AnyFilters): Promise<FirebaseFirestore.QueryDocumentSnapshot[]> {
-  const db = getDb();
+// In-process cache of the customer collection. Segmentation evaluates rule trees in memory,
+// so it needs the whole set — but re-reading 1k docs on every preview / create / launch
+// (and 3× in suggest_opportunities) burns Firestore reads fast. Caching it for a short TTL,
+// invalidated on ingest, turns "1k reads per segment op" into ~1k reads per minute — which
+// keeps the app comfortably inside the Firestore free-tier daily read quota. At scale this
+// becomes a shared cache / materialized view; the in-memory eval logic is unchanged.
+let customerCache: { docs: FirebaseFirestore.QueryDocumentSnapshot[]; at: number } | null = null;
+const CUSTOMER_CACHE_TTL = 60_000; // 60s
 
-  // Fetch the full collection once and evaluate the rule tree in memory.
-  // At this dataset size (1k docs) this is fast and avoids every composite
-  // index requirement that multi-field Firestore filters would create.
-  const snapshot = await db.collection('customers').get();
+async function getAllCustomers(): Promise<FirebaseFirestore.QueryDocumentSnapshot[]> {
+  if (customerCache && Date.now() - customerCache.at < CUSTOMER_CACHE_TTL) {
+    return customerCache.docs;
+  }
+  const snap = await getDb().collection('customers').get();
+  customerCache = { docs: snap.docs, at: Date.now() };
+  return snap.docs;
+}
+
+/** Drop the cache so freshly ingested customers/aggregates are reflected immediately. */
+export function invalidateCustomerCache() {
+  customerCache = null;
+}
+
+export async function queryCustomers(filters: AnyFilters): Promise<FirebaseFirestore.QueryDocumentSnapshot[]> {
+  const snapshot = { docs: await getAllCustomers() };
 
   let logic: 'AND' | 'OR' = 'AND';
   let conditions: RuleCondition[];

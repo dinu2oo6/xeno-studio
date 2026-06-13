@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { getDb, FieldValue, Timestamp } from '../db/firebase-admin';
 import { v4 as uuidv4 } from 'uuid';
 import { attributeOrder } from '../services/attribution';
+import { invalidateCustomerCache } from '../db/segments';
 
 const router = Router();
 
@@ -81,6 +82,7 @@ router.post('/customers', async (req: Request, res: Response) => {
   }
 
   await batch.commit();
+  invalidateCustomerCache(); // new customers must show up in segmentation immediately
   res.status(201).json({ ingested: created.length, customerIds: created });
 });
 
@@ -144,6 +146,8 @@ router.post('/orders', async (req: Request, res: Response) => {
     }
     throw err;
   }
+
+  invalidateCustomerCache(); // updated aggregates (totalSpent, daysSinceLastOrder) must be fresh
 
   // Close the loop: credit this order to the campaign that drove it, if any.
   // Best-effort — attribution must never fail the order ingest itself.
