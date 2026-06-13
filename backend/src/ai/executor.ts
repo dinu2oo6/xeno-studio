@@ -2,6 +2,7 @@ import { getDb } from '../db/firebase-admin';
 import { createSegment, queryCustomers } from '../db/segments';
 import { createProposal } from '../services/proposals';
 import { pauseCampaignById } from '../services/campaignControl';
+import { updateBrand } from '../services/memory';
 import { logActivity } from '../services/activity';
 
 export async function executeTool(name: string, args: Record<string, unknown>): Promise<unknown> {
@@ -74,6 +75,23 @@ export async function executeTool(name: string, args: Record<string, unknown>): 
         id: d.id, name: d.data().name, status: d.data().status,
         channel: d.data().channel, customerCount: d.data().customerCount,
       }));
+    }
+
+    case 'update_brand_profile': {
+      const { voice, bannedPhrases, productContext } = args as {
+        voice?: string; bannedPhrases?: string[]; productContext?: string;
+      };
+      const patch: Record<string, unknown> = {};
+      if (voice) patch.voice = voice;
+      if (Array.isArray(bannedPhrases)) patch.bannedPhrases = bannedPhrases;
+      if (productContext) patch.productContext = productContext;
+      const updated = await updateBrand(patch);
+      await logActivity({
+        actor: 'agent',
+        action: 'Updated brand profile',
+        detail: voice ? `Voice: "${voice}"` : 'Brand guidelines updated',
+      });
+      return updated;
     }
 
     case 'suggest_opportunities': {

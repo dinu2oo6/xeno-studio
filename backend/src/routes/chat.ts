@@ -4,6 +4,7 @@ import type { CompletionCreateParams } from 'groq-sdk/resources/chat/completions
 import { tools } from '../ai/tools';
 import { SYSTEM_PROMPT } from '../ai/prompt';
 import { executeTool } from '../ai/executor';
+import { buildMemoryContext } from '../services/memory';
 
 const router = Router();
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
@@ -25,8 +26,13 @@ router.post('/', async (req: Request, res: Response) => {
   const send = (data: object) => res.write(`data: ${JSON.stringify(data)}\n\n`);
 
   try {
+    // Inject brand voice + recent learnings so the agent stays on-brand and remembers
+    // what worked. Memory failures must not break chat — fall back to the base prompt.
+    let memory = '';
+    try { memory = await buildMemoryContext(); } catch { /* non-fatal */ }
+
     const history: Message[] = [
-      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'system', content: SYSTEM_PROMPT + memory },
       ...messages.map(m => ({ role: m.role, content: m.content } as Message)),
     ];
 

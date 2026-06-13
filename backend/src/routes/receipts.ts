@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { getDb, FieldValue } from '../db/firebase-admin';
 import { maybeTripWatchdog } from '../services/campaignControl';
+import { generateDebrief } from '../services/debrief';
 
 const router = Router();
 
@@ -77,6 +78,8 @@ router.post('/', async (req: Request, res: Response) => {
           const total = campaignDoc.data()?.customerCount ?? 0;
           if (status === 'sending' && stats && (stats.delivered + stats.failed) >= total && total > 0) {
             await db.collection('campaigns').doc(campaignId).update({ status: 'complete' });
+            // Closed loop: the agent debriefs itself and stores a learning for next time.
+            generateDebrief(campaignId).catch(() => {});
           }
         }
       }

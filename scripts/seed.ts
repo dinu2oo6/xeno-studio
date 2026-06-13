@@ -133,10 +133,17 @@ async function seed() {
     createdAt: FieldValue.serverTimestamp(),
   });
 
+  // Seed the brand profile (the agent's persistent voice/memory)
+  await db.collection('settings').doc('brand').set({
+    voice: 'Warm, playful and confident — like a stylish friend who knows Indian fashion.',
+    bannedPhrases: [],
+    productContext: 'Vibe & Co. is a Direct-to-Consumer Indian fashion brand (kurtas, dresses, ethnic and fusion wear).',
+  });
+
   console.log('✅ Seed complete!');
   console.log(`   ${CUSTOMER_COUNT} customers`);
   console.log(`   ${ORDER_COUNT} orders`);
-  console.log('   1 demo segment');
+  console.log('   1 demo segment + brand profile');
   process.exit(0);
 }
 

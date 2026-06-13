@@ -133,4 +133,19 @@ export const tools: Tool[] = [
       parameters: { type: 'object', properties: {} },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'update_brand_profile',
+      description: "Update the brand's voice, banned words, or product context. Call this when the marketer tells you how the brand should sound (e.g. \"our voice is playful, never say 'sale'\"). These guidelines are remembered and applied to every future message you draft.",
+      parameters: {
+        type: 'object',
+        properties: {
+          voice: { type: 'string', description: 'How the brand should sound' },
+          bannedPhrases: { type: 'array', items: { type: 'string' }, description: 'Words/phrases to never use' },
+          productContext: { type: 'string', description: 'What the brand sells / key context' },
+        },
+      },
+    },
+  },
 ];

@@ -18,6 +18,7 @@ const TOOL_LABELS: Record<string, string> = {
   list_segments:        '↳ Fetching segments',
   list_campaigns:       '↳ Fetching campaigns',
   suggest_opportunities:'↳ Scanning customer data',
+  update_brand_profile: '✎ Updated brand voice',
 };
 
 function ToolCallBadge({ name, result }: { name: string; result?: unknown }) {

@@ -39,17 +39,24 @@ export function CampaignStory({ campaignId, onBack }: { campaignId: string; onBa
 
   useEffect(() => {
     if (!campaign || campaign.status !== 'complete' || aiDebrief) return;
-    (async () => {
-      try {
-        let text = '';
-        for await (const ev of streamChat([
-          { role: 'user', content: `Call get_campaign_stats for campaign ID: ${campaignId}. Then give me a 2-sentence debrief of performance.` },
-        ])) {
-          if (ev.type === 'text') { text += ev.delta; setAiDebrief(text); }
-        }
-      } catch {}
-    })();
-  }, [campaign?.status, campaignId]);
+    // Prefer the debrief the backend generated and stored on completion (also saved as a
+    // learning). Only fall back to generating one client-side if none exists yet.
+    if (campaign.debrief) { setAiDebrief(campaign.debrief); return; }
+    const timer = setTimeout(() => {
+      if (campaign.debrief) return;
+      (async () => {
+        try {
+          let text = '';
+          for await (const ev of streamChat([
+            { role: 'user', content: `Call get_campaign_stats for campaign ID: ${campaignId}. Then give me a 2-sentence debrief of performance.` },
+          ])) {
+            if (ev.type === 'text') { text += ev.delta; setAiDebrief(text); }
+          }
+        } catch { /* debrief is best-effort */ }
+      })();
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [campaign?.status, campaign?.debrief, campaignId, aiDebrief]);
 
   if (!campaign) return (
     <div className="flex-1 flex items-center justify-center" style={{ background: 'var(--bg)' }}>

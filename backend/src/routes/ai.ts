@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import Groq from 'groq-sdk';
+import { getBrand } from '../services/memory';
 
 const router = Router();
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
@@ -58,6 +59,10 @@ router.post('/suggest-messages', async (req: Request, res: Response) => {
   }
 
   try {
+    const brand = await getBrand().catch(() => null);
+    const brandGuidance = brand
+      ? ` Brand voice: ${brand.voice}.${brand.bannedPhrases.length ? ` Never use: ${brand.bannedPhrases.join(', ')}.` : ''}`
+      : '';
     const completion = await groq.chat.completions.create({
       model: MODEL,
       response_format: { type: 'json_object' },
@@ -65,7 +70,7 @@ router.post('/suggest-messages', async (req: Request, res: Response) => {
       messages: [
         {
           role: 'system',
-          content: `You write short marketing messages for Vibe & Co., an Indian fashion brand. Generate exactly 3 message variants for the audience described. Each under 160 characters, must include the literal token {name} for personalisation, may mention INR offers. Tones: variant 1 warm & personal, variant 2 urgent & FOMO, variant 3 exclusive & VIP. Respond ONLY with JSON: {"variants":[{"tone":"warm","message":"..."},{"tone":"urgent","message":"..."},{"tone":"exclusive","message":"..."}]}`,
+          content: `You write short marketing messages for Vibe & Co., an Indian fashion brand.${brandGuidance} Generate exactly 3 message variants for the audience described. Each under 160 characters, must include the literal token {name} for personalisation, may mention INR offers. Tones: variant 1 warm & personal, variant 2 urgent & FOMO, variant 3 exclusive & VIP. Respond ONLY with JSON: {"variants":[{"tone":"warm","message":"..."},{"tone":"urgent","message":"..."},{"tone":"exclusive","message":"..."}]}`,
         },
         {
           role: 'user',
