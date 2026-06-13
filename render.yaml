@@ -1,0 +1,46 @@
+# Render blueprint: deploys the two backend services. The frontend deploys to Vercel
+# (see frontend/vercel.json). Set the secret env vars (GROQ_API_KEY, Firebase admin
+# credentials, INGEST_API_KEY) in the Render dashboard — they are intentionally not here.
+#
+# After first deploy:
+#   - set channel-service CRM_RECEIPT_URL = https://<backend-url>/api/receipts
+#   - set backend CHANNEL_SERVICE_URL     = https://<channel-url>
+#   - add the Vercel frontend domain to Firebase Auth → authorized domains
+services:
+  - type: web
+    name: xeno-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 3001
+      - key: GROQ_API_KEY
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: INGEST_API_KEY
+        sync: false
+      - key: CHANNEL_SERVICE_URL
+        sync: false   # set to the deployed channel-service URL after first deploy
+
+  - type: web
+    name: xeno-channel-service
+    runtime: node
+    rootDir: channel-service
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 3002
+      - key: CRM_RECEIPT_URL
+        sync: false   # set to https://<backend-url>/api/receipts after first deploy
