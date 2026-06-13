@@ -1,6 +1,7 @@
 import { getDb } from '../db/firebase-admin';
 import { createSegment, queryCustomers } from '../db/segments';
-import { launchCampaign } from '../services/launch';
+import { createProposal } from '../services/proposals';
+import { logActivity } from '../services/activity';
 
 export async function executeTool(name: string, args: Record<string, unknown>): Promise<unknown> {
   const db = getDb();
@@ -18,14 +19,21 @@ export async function executeTool(name: string, args: Record<string, unknown>): 
         (args.description as string) ?? '',
         args.filters as never
       );
+      await logActivity({
+        actor: 'agent',
+        action: 'Created segment',
+        detail: `"${args.name}" — ${result.customerCount.toLocaleString()} customers`,
+        segmentId: result.segmentId,
+      });
       return result;
     }
 
-    case 'launch_campaign': {
-      const { name, segmentId, channel, messageTemplate } = args as {
+    case 'propose_campaign': {
+      const { name, segmentId, channel, messageTemplate, objective, variantB } = args as {
         name: string; segmentId: string; channel: string; messageTemplate: string;
+        objective?: string; variantB?: string;
       };
-      return launchCampaign({ name, segmentId, channel, messageTemplate });
+      return createProposal({ name, segmentId, channel, messageTemplate, objective, variantB });
     }
 
     case 'get_campaign_stats': {

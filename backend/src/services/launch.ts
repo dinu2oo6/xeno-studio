@@ -11,6 +11,8 @@ export interface LaunchParams {
   segmentId: string;
   channel: string;
   messageTemplate: string;
+  /** Optional second message variant; when present the campaign runs a 10/10/80 A/B test. */
+  variantB?: string;
 }
 
 export async function launchCampaign({ name, segmentId, channel, messageTemplate }: LaunchParams) {

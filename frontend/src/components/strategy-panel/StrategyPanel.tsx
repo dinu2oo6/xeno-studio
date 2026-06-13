@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Sparkles, Wrench, ChevronDown } from 'lucide-react';
-import { streamChat } from '@/lib/api';
+import { X, Send, Sparkles, Wrench, ChevronDown, Check, Users, Zap, Eye, MousePointerClick, Truck } from 'lucide-react';
+import { streamChat, api, type ProposalResult } from '@/lib/api';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -58,6 +58,166 @@ function ToolCallBadge({ name, result }: { name: string; result?: unknown }) {
   );
 }
 
+function hasError(result: unknown): boolean {
+  return typeof result === 'object' && result !== null && 'error' in result;
+}
+
+const CHANNEL_TINT: Record<string, string> = {
+  WhatsApp: '#25D366', SMS: '#00D4FF', Email: '#6C63FF', RCS: '#FF9F1C',
+};
+
+// Rendered when the agent calls propose_campaign. The agent can draft, but only this
+// human click (hitting a non-LLM backend route) can launch — the approval gate, visualised.
+function ProposalCard({ result }: { result: ProposalResult }) {
+  const [message, setMessage] = useState(result.messageTemplate);
+  const [state, setState] = useState<'pending' | 'launching' | 'launched' | 'dismissed'>('pending');
+  const [campaignId, setCampaignId] = useState<string | null>(null);
+  const tint = CHANNEL_TINT[result.channel] ?? '#6C63FF';
+
+  const approve = async () => {
+    setState('launching');
+    try {
+      const res = await api.proposals.approve(result.proposalId, message);
+      setCampaignId(res.campaignId);
+      setState('launched');
+    } catch {
+      setState('pending');
+    }
+  };
+  const dismiss = async () => {
+    setState('dismissed');
+    try { await api.proposals.reject(result.proposalId); } catch { /* visual only */ }
+  };
+
+  const Stat = ({ icon, label, value }: { icon: ReactNode; label: string; value: number }) => (
+    <div className="flex flex-col items-center flex-1">
+      <div className="flex items-center gap-1" style={{ color: tint }}>{icon}</div>
+      <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{value.toLocaleString()}</span>
+      <span className="text-[10px]" style={{ color: 'var(--muted)' }}>{label}</span>
+    </div>
+  );
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+      className="my-2 w-[340px] rounded-2xl overflow-hidden"
+      style={{ background: 'rgba(232,236,255,0.04)', border: `1px solid ${tint}55` }}
+    >
+      <div className="px-4 py-3 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(108,99,255,0.12)' }}>
+        <div className="flex items-center gap-2">
+          <Zap size={13} style={{ color: tint }} />
+          <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{result.name}</span>
+        </div>
+        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full" style={{ background: `${tint}22`, color: tint, fontFamily: 'JetBrains Mono' }}>
+          {result.channel}
+        </span>
+      </div>
+
+      <div className="px-4 py-3">
+        <div className="flex items-center gap-1.5 mb-3">
+          <Users size={12} style={{ color: 'var(--muted)' }} />
+          <span className="text-xs" style={{ color: 'var(--muted)' }}>
+            <strong style={{ color: 'var(--text)' }}>{result.audienceCount.toLocaleString()}</strong> in {result.segmentName}
+          </span>
+        </div>
+
+        {state === 'pending' || state === 'launching' ? (
+          <textarea
+            value={message}
+            onChange={e => setMessage(e.target.value)}
+            rows={3}
+            className="w-full text-xs rounded-lg p-2.5 resize-none outline-none mb-3"
+            style={{ background: 'rgba(6,11,24,0.5)', border: '1px solid rgba(108,99,255,0.18)', color: 'var(--text)', fontFamily: 'Inter' }}
+          />
+        ) : (
+          <div className="text-xs rounded-lg p-2.5 mb-3" style={{ background: 'rgba(6,11,24,0.5)', color: 'var(--muted)' }}>{message}</div>
+        )}
+
+        {result.variantB && (
+          <div className="text-[11px] rounded-lg p-2 mb-3" style={{ background: 'rgba(0,212,255,0.06)', border: '1px solid rgba(0,212,255,0.18)', color: 'var(--muted)' }}>
+            <span className="font-mono" style={{ color: '#00D4FF' }}>A/B variant B:</span> {result.variantB}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between rounded-lg px-2 py-2 mb-3" style={{ background: 'rgba(6,11,24,0.4)' }}>
+          <Stat icon={<Truck size={12} />} label="proj. delivered" value={result.projected.delivered} />
+          <Stat icon={<Eye size={12} />} label="proj. opened" value={result.projected.opened} />
+          <Stat icon={<MousePointerClick size={12} />} label="proj. clicked" value={result.projected.clicked} />
+        </div>
+
+        {state === 'launched' ? (
+          <div className="flex items-center gap-2 text-xs font-medium px-3 py-2.5 rounded-lg" style={{ background: 'rgba(0,229,160,0.1)', color: '#00E5A0' }}>
+            <Check size={14} /> Launched — sending now {campaignId && <span className="font-mono opacity-60 ml-auto text-[10px]">{campaignId.slice(0, 8)}</span>}
+          </div>
+        ) : state === 'dismissed' ? (
+          <div className="text-xs px-3 py-2.5 rounded-lg text-center" style={{ background: 'rgba(255,77,106,0.08)', color: '#FF4D6A' }}>Dismissed — nothing sent</div>
+        ) : (
+          <div className="flex gap-2">
+            <button
+              onClick={approve} disabled={state === 'launching'}
+              className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-2.5 rounded-lg transition-all"
+              style={{ background: state === 'launching' ? 'rgba(108,99,255,0.4)' : 'linear-gradient(135deg, #6C63FF, #00D4FF)', color: '#fff', border: 'none', cursor: state === 'launching' ? 'wait' : 'pointer' }}
+            >
+              {state === 'launching' ? 'Launching…' : <><Zap size={12} /> Approve & Launch</>}
+            </button>
+            <button
+              onClick={dismiss} disabled={state === 'launching'}
+              className="px-3 text-xs py-2.5 rounded-lg transition-colors"
+              style={{ background: 'transparent', border: '1px solid rgba(255,77,106,0.3)', color: '#FF4D6A', cursor: 'pointer' }}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+interface SegmentResult {
+  segmentId?: string;
+  customerCount: number;
+  samples?: { name: string; city: string }[];
+}
+
+// Rendered for preview_segment / create_segment — a live audience card instead of raw JSON.
+function SegmentCard({ result, saved }: { result: SegmentResult; saved: boolean }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+      className="my-2 w-[340px] rounded-xl px-4 py-3"
+      style={{ background: 'rgba(108,99,255,0.06)', border: '1px solid rgba(108,99,255,0.2)' }}
+    >
+      <div className="flex items-center gap-2 mb-2">
+        <Users size={13} style={{ color: '#6C63FF' }} />
+        <span className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{result.customerCount.toLocaleString()} customers</span>
+        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full ml-auto" style={{ background: saved ? 'rgba(0,229,160,0.12)' : 'rgba(108,99,255,0.12)', color: saved ? '#00E5A0' : '#6C63FF', fontFamily: 'JetBrains Mono' }}>
+          {saved ? 'SAVED' : 'PREVIEW'}
+        </span>
+      </div>
+      {result.samples && result.samples.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {result.samples.slice(0, 5).map((s, i) => (
+            <span key={i} className="text-[10px] px-2 py-1 rounded-md" style={{ background: 'rgba(6,11,24,0.4)', color: 'var(--muted)' }}>
+              {s.name} · {s.city}
+            </span>
+          ))}
+        </div>
+      )}
+    </motion.div>
+  );
+}
+
+// Decides how to render each tool call: rich cards for the headline actions, badge otherwise.
+function ToolCallView({ name, result }: { name: string; result?: unknown }) {
+  if (result !== undefined && !hasError(result)) {
+    if (name === 'propose_campaign') return <ProposalCard result={result as ProposalResult} />;
+    if (name === 'create_segment') return <SegmentCard result={result as SegmentResult} saved />;
+    if (name === 'preview_segment') return <SegmentCard result={result as SegmentResult} saved={false} />;
+  }
+  return <ToolCallBadge name={name} result={result} />;
+}
+
 function MessageBubble({ msg }: { msg: Message }) {
   const isAI = msg.role === 'assistant';
   return (
@@ -67,7 +227,7 @@ function MessageBubble({ msg }: { msg: Message }) {
       className={`flex flex-col ${isAI ? 'items-start' : 'items-end'} mb-4`}
     >
       {isAI && msg.toolCalls?.map((tc, i) => (
-        <ToolCallBadge key={i} name={tc.name} result={tc.result} />
+        <ToolCallView key={i} name={tc.name} result={tc.result} />
       ))}
       {msg.content && (
         <div

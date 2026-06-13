@@ -50,6 +50,15 @@ export const api = {
     create: (body: object) => fetchJson<{ campaignId: string; customerCount: number }>('/api/campaigns', { method: 'POST', body: JSON.stringify(body) }),
     communications: (id: string) => fetchJson<Communication[]>(`/api/campaigns/${id}/communications`),
   },
+  proposals: {
+    approve: (id: string, messageTemplate?: string) =>
+      fetchJson<{ campaignId: string; customerCount: number; status: string }>(
+        `/api/proposals/${id}/approve`,
+        { method: 'POST', body: JSON.stringify({ messageTemplate }) },
+      ),
+    reject: (id: string) =>
+      fetchJson<{ status: string }>(`/api/proposals/${id}/reject`, { method: 'POST' }),
+  },
   segments: {
     list: () => fetchJson<Segment[]>('/api/segments'),
     create: (body: object) => fetchJson<{ segmentId: string; customerCount: number }>('/api/segments', { method: 'POST', body: JSON.stringify(body) }),
@@ -78,6 +87,19 @@ export interface RuleCondition {
 export interface MessageVariant {
   tone: string;
   message: string;
+}
+
+// Result shape returned by the propose_campaign tool — rendered as a ProposalCard.
+export interface ProposalResult {
+  proposalId: string;
+  name: string;
+  segmentName: string;
+  channel: string;
+  messageTemplate: string;
+  variantB: string | null;
+  audienceCount: number;
+  projected: { delivered: number; opened: number; clicked: number };
+  status: string;
 }
 
 export interface SegmentPreview {

@@ -63,8 +63,9 @@ export const tools: Tool[] = [
   {
     type: 'function',
     function: {
-      name: 'launch_campaign',
-      description: 'Create and immediately launch a campaign to a segment.',
+      name: 'propose_campaign',
+      description:
+        'Draft a campaign for human review. This does NOT send anything — it creates a proposal card with the real audience size and projected delivery outcomes that the marketer must approve with one click before any message goes out. Use this whenever the user wants to reach an audience.',
       parameters: {
         type: 'object',
         properties: {
@@ -72,6 +73,8 @@ export const tools: Tool[] = [
           segmentId: { type: 'string', description: 'ID of the segment to target' },
           channel: { type: 'string', enum: ['WhatsApp', 'SMS', 'Email', 'RCS'], description: 'Messaging channel' },
           messageTemplate: { type: 'string', description: 'Message text with {{name}} and {{city}} tokens for personalisation' },
+          objective: { type: 'string', description: 'One-line goal of this campaign (e.g. "win back lapsed VIPs")' },
+          variantB: { type: 'string', description: 'Optional second message variant — if provided, the campaign runs a 10/10/80 A/B test and auto-rolls out the winner' },
         },
         required: ['name', 'segmentId', 'channel', 'messageTemplate'],
       },
